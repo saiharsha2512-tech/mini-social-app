@@ -1,33 +1,44 @@
-
 import { useState } from "react";
-
 import {
   Avatar,
   Box,
-  Typography,
   Button,
-  TextField,
-  Divider,
   CircularProgress,
+  Collapse,
+  Divider,
+  Paper,
+  TextField,
+  Tooltip,
+  Typography,
 } from "@mui/material";
-
 import {
-  FavoriteBorder,
-  Favorite,
   ChatBubbleOutlineRounded,
-  Send,
+  ChatBubbleRounded,
+  FavoriteBorderRounded,
+  FavoriteRounded,
+  SendRounded,
 } from "@mui/icons-material";
+import {
+  designTokens,
+  formatRelativeTime,
+  getAvatarGradient,
+} from "../theme";
 
 function PostCard({ post, onLike, onComment }) {
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [sending, setSending] = useState(false);
 
+  const likesCount = post.likes?.length || 0;
+  const commentsCount = post.comments?.length || 0;
+  const fullTimestamp = post.createdAt
+    ? new Date(post.createdAt).toLocaleString()
+    : "";
+
   const handleCommentSubmit = async () => {
     if (!commentText.trim() || sending) return;
 
     setSending(true);
-
     try {
       await onComment(post._id, commentText);
       setCommentText("");
@@ -39,22 +50,27 @@ function PostCard({ post, onLike, onComment }) {
   };
 
   return (
-    <Box
+    <Paper
+      component="article"
+      elevation={0}
       sx={{
-        backgroundColor: "#111a2e",
-        border: "1px solid #26334d",
-        borderRadius: { xs: 2.5, md: 3 },
-        p: { xs: 2, sm: 2.5, md: 3 },
+        backgroundColor: designTokens.surface,
+        border: `1px solid ${designTokens.border}`,
+        borderRadius: "16px",
+        p: { xs: 2, sm: 2.75 },
         mb: 2.5,
         width: "100%",
         overflow: "hidden",
-        transition: "border-color 0.2s ease",
+        boxShadow: designTokens.cardShadow,
+        transition:
+          "border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease",
         "&:hover": {
-          borderColor: "#354b70",
+          borderColor: "rgba(96, 165, 250, 0.3)",
+          boxShadow: designTokens.cardShadowHover,
         },
       }}
     >
-      {/* User information */}
+      {/* Author Header */}
       <Box
         sx={{
           display: "flex",
@@ -65,42 +81,56 @@ function PostCard({ post, onLike, onComment }) {
       >
         <Avatar
           sx={{
-            bgcolor: "#3478f6",
-            width: 48,
-            height: 48,
-            fontWeight: "bold",
+            background: getAvatarGradient(post.username),
+            width: { xs: 40, sm: 44 },
+            height: { xs: 40, sm: 44 },
+            fontWeight: 700,
+            fontSize: "1rem",
+            flexShrink: 0,
+            border: "1.5px solid rgba(255, 255, 255, 0.12)",
           }}
         >
           {post.username?.charAt(0)?.toUpperCase() || "U"}
         </Avatar>
 
-        <Box sx={{ minWidth: 0 }}>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography
-            fontWeight="bold"
-            fontSize={16}
-            sx={{ overflowWrap: "anywhere" }}
+            sx={{
+              fontWeight: 600,
+              fontSize: { xs: "0.95rem", sm: "1rem" },
+              color: designTokens.textPrimary,
+              lineHeight: 1.3,
+              overflowWrap: "anywhere",
+            }}
           >
             {post.username}
           </Typography>
 
-          <Typography
-            variant="caption"
-            sx={{ color: "#8492aa" }}
-          >
-            {new Date(post.createdAt).toLocaleString()}
-          </Typography>
+          <Tooltip title={fullTimestamp} placement="bottom-start">
+            <Typography
+              variant="caption"
+              sx={{
+                color: designTokens.textMuted,
+                fontSize: "0.78rem",
+                display: "inline-block",
+                cursor: "default",
+              }}
+            >
+              {formatRelativeTime(post.createdAt)}
+            </Typography>
+          </Tooltip>
         </Box>
       </Box>
 
-      {/* Post content */}
+      {/* Post Content */}
       {post.content && (
         <Typography
           sx={{
             mt: 2,
-            mb: 2,
-            color: "#e5eaf4",
-            fontSize: { xs: 14, sm: 15 },
-            lineHeight: 1.7,
+            mb: post.imageUrl ? 2 : 1.5,
+            color: "#E2E8F0",
+            fontSize: { xs: "0.93rem", sm: "0.96rem" },
+            lineHeight: 1.68,
             whiteSpace: "pre-wrap",
             overflowWrap: "anywhere",
           }}
@@ -109,133 +139,227 @@ function PostCard({ post, onLike, onComment }) {
         </Typography>
       )}
 
-      {/* Post image */}
+      {/* Post Image */}
       {post.imageUrl && (
         <Box
-          component="img"
-          src={post.imageUrl}
-          alt="Post"
-          loading="lazy"
           sx={{
-            display: "block",
-            width: "100%",
-            maxHeight: { xs: 350, sm: 450, md: 500 },
-            objectFit: "contain",
-            backgroundColor: "#0b1120",
-            borderRadius: 2,
-            mt: 1,
+            mt: post.content ? 0 : 2,
+            borderRadius: "14px",
+            overflow: "hidden",
+            backgroundColor: designTokens.bg,
+            border: `1px solid ${designTokens.border}`,
           }}
-        />
+        >
+          <Box
+            component="img"
+            src={post.imageUrl}
+            alt="Post attachment"
+            loading="lazy"
+            sx={{
+              display: "block",
+              width: "100%",
+              maxHeight: { xs: 360, sm: 460, md: 520 },
+              objectFit: "contain",
+              backgroundColor: designTokens.bg,
+            }}
+          />
+        </Box>
       )}
 
-      {/* Like and comment actions */}
+      {/* Engagement Actions */}
       <Box
         sx={{
           display: "flex",
           alignItems: "center",
-          flexWrap: "wrap",
-          gap: { xs: 1, sm: 2 },
+          gap: 1,
           mt: 2,
+          pt: 1.5,
+          borderTop: `1px solid ${designTokens.border}`,
         }}
       >
         <Button
-          startIcon={
-            post.likedByMe
-              ? <Favorite color="error" />
-              : <FavoriteBorder />
-          }
           onClick={() => onLike(post._id)}
+          startIcon={
+            post.likedByMe ? (
+              <FavoriteRounded sx={{ fontSize: 19, color: "#FB7185" }} />
+            ) : (
+              <FavoriteBorderRounded sx={{ fontSize: 19 }} />
+            )
+          }
           sx={{
-            color: "#d5deef",
-            textTransform: "none",
-            fontSize: 13,
-            px: 1,
+            minHeight: 38,
+            px: 1.75,
+            borderRadius: "999px",
+            fontSize: "0.84rem",
+            fontWeight: 600,
+            color: post.likedByMe ? "#FDA4AF" : designTokens.textMuted,
+            backgroundColor: post.likedByMe
+              ? "rgba(244, 63, 94, 0.14)"
+              : "rgba(148, 163, 184, 0.06)",
+            border: post.likedByMe
+              ? "1px solid rgba(244, 63, 94, 0.3)"
+              : "1px solid transparent",
             "&:hover": {
-              backgroundColor: "#1d2b45",
+              backgroundColor: post.likedByMe
+                ? "rgba(244, 63, 94, 0.2)"
+                : "rgba(244, 63, 94, 0.1)",
+              color: "#FDA4AF",
             },
           }}
         >
-          {post.likes?.length || 0} Likes
+          {likesCount} {likesCount === 1 ? "Like" : "Likes"}
         </Button>
 
         <Button
-          startIcon={<ChatBubbleOutlineRounded />}
-          onClick={() => setShowComments(!showComments)}
+          onClick={() => setShowComments((prev) => !prev)}
+          startIcon={
+            showComments ? (
+              <ChatBubbleRounded
+                sx={{ fontSize: 18, color: designTokens.primaryLight }}
+              />
+            ) : (
+              <ChatBubbleOutlineRounded sx={{ fontSize: 18 }} />
+            )
+          }
           sx={{
-            color: "#d5deef",
-            textTransform: "none",
-            fontSize: 13,
-            px: 1,
+            minHeight: 38,
+            px: 1.75,
+            borderRadius: "999px",
+            fontSize: "0.84rem",
+            fontWeight: 600,
+            color: showComments
+              ? designTokens.primaryLight
+              : designTokens.textMuted,
+            backgroundColor: showComments
+              ? "rgba(37, 99, 235, 0.14)"
+              : "rgba(148, 163, 184, 0.06)",
+            border: showComments
+              ? "1px solid rgba(59, 130, 246, 0.3)"
+              : "1px solid transparent",
             "&:hover": {
-              backgroundColor: "#1d2b45",
+              backgroundColor: "rgba(37, 99, 235, 0.14)",
+              color: designTokens.primaryLight,
             },
           }}
         >
-          {post.comments?.length || 0} Comments
+          {commentsCount} {commentsCount === 1 ? "Comment" : "Comments"}
         </Button>
       </Box>
 
-      {/* Comment section */}
-      {showComments && (
+      {/* Collapsible Comment Section */}
+      <Collapse in={showComments} timeout={240} unmountOnExit>
         <Box sx={{ mt: 2 }}>
-          <Divider sx={{ borderColor: "#26334d", mb: 2 }} />
+          <Divider sx={{ mb: 2 }} />
 
-          {(post.comments || []).map((comment, index) => (
-            <Box
-              key={comment._id || index}
+          {commentsCount === 0 ? (
+            <Typography
+              variant="body2"
               sx={{
-                display: "flex",
-                gap: 1.5,
-                mb: 2,
-                minWidth: 0,
+                color: "#64748B",
+                textAlign: "center",
+                py: 1.5,
               }}
             >
-              <Avatar
-                sx={{
-                  width: 34,
-                  height: 34,
-                  bgcolor: "#263f68",
-                  fontSize: 14,
-                }}
-              >
-                {comment.username?.charAt(0)?.toUpperCase() || "U"}
-              </Avatar>
-
-              <Box
-                sx={{
-                  backgroundColor: "#0b1120",
-                  borderRadius: 2,
-                  p: 1.5,
-                  flex: 1,
-                  minWidth: 0,
-                }}
-              >
-                <Typography fontWeight="bold" fontSize={13}>
-                  {comment.username}
-                </Typography>
-
-                <Typography
-                  color="#d5deef"
-                  fontSize={14}
+              No comments yet. Start the conversation!
+            </Typography>
+          ) : (
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 1.5,
+                maxHeight: 340,
+                overflowY: "auto",
+                pr: 0.5,
+              }}
+            >
+              {(post.comments || []).map((comment, index) => (
+                <Box
+                  key={comment._id || index}
                   sx={{
-                    mt: 0.5,
-                    overflowWrap: "anywhere",
-                    whiteSpace: "pre-wrap",
+                    display: "flex",
+                    gap: 1.25,
+                    alignItems: "flex-start",
+                    minWidth: 0,
                   }}
                 >
-                  {comment.text}
-                </Typography>
-              </Box>
-            </Box>
-          ))}
+                  <Avatar
+                    sx={{
+                      width: 32,
+                      height: 32,
+                      background: getAvatarGradient(comment.username),
+                      fontSize: "0.78rem",
+                      fontWeight: 700,
+                      flexShrink: 0,
+                      mt: 0.25,
+                    }}
+                  >
+                    {comment.username?.charAt(0)?.toUpperCase() || "U"}
+                  </Avatar>
 
-          {/* Add comment */}
+                  <Box
+                    sx={{
+                      backgroundColor: designTokens.inputBg,
+                      border: `1px solid ${designTokens.border}`,
+                      borderRadius: "12px",
+                      px: 1.75,
+                      py: 1.15,
+                      flex: 1,
+                      minWidth: 0,
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 1,
+                      }}
+                    >
+                      <Typography
+                        sx={{
+                          fontWeight: 600,
+                          fontSize: "0.82rem",
+                          color: designTokens.textPrimary,
+                        }}
+                      >
+                        {comment.username}
+                      </Typography>
+                      {comment.createdAt && (
+                        <Typography
+                          variant="caption"
+                          sx={{ color: "#64748B", fontSize: "0.7rem" }}
+                        >
+                          {formatRelativeTime(comment.createdAt)}
+                        </Typography>
+                      )}
+                    </Box>
+
+                    <Typography
+                      sx={{
+                        mt: 0.35,
+                        color: "#CBD5E1",
+                        fontSize: "0.88rem",
+                        lineHeight: 1.5,
+                        overflowWrap: "anywhere",
+                        whiteSpace: "pre-wrap",
+                      }}
+                    >
+                      {comment.text}
+                    </Typography>
+                  </Box>
+                </Box>
+              ))}
+            </Box>
+          )}
+
+          {/* Add Comment Input */}
           <Box
             sx={{
               display: "flex",
               gap: 1,
               mt: 2,
-              alignItems: "flex-start",
+              alignItems: "center",
             }}
           >
             <TextField
@@ -243,6 +367,7 @@ function PostCard({ post, onLike, onComment }) {
               size="small"
               placeholder="Write a comment..."
               value={commentText}
+              disabled={sending}
               onChange={(e) => setCommentText(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
@@ -252,37 +377,39 @@ function PostCard({ post, onLike, onComment }) {
               }}
               sx={{
                 "& .MuiOutlinedInput-root": {
-                  color: "white",
-                  backgroundColor: "#0b1120",
-                  borderRadius: 2,
-                  fontSize: 14,
-                },
-                "& .MuiOutlinedInput-notchedOutline": {
-                  borderColor: "#26334d",
+                  borderRadius: "999px",
+                  backgroundColor: designTokens.inputBg,
+                  fontSize: "0.875rem",
+                  px: 0.5,
                 },
               }}
             />
 
             <Button
               variant="contained"
+              color="primary"
               disabled={!commentText.trim() || sending}
               onClick={handleCommentSubmit}
+              aria-label="Send comment"
               sx={{
-                minWidth: 44,
-                height: 40,
-                px: 1,
+                minWidth: 42,
+                width: 42,
+                height: 42,
+                borderRadius: "50%",
+                p: 0,
+                flexShrink: 0,
               }}
             >
               {sending ? (
-                <CircularProgress size={18} color="inherit" />
+                <CircularProgress size={16} color="inherit" />
               ) : (
-                <Send fontSize="small" />
+                <SendRounded sx={{ fontSize: 18 }} />
               )}
             </Button>
           </Box>
         </Box>
-      )}
-    </Box>
+      </Collapse>
+    </Paper>
   );
 }
 
